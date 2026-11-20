@@ -8,6 +8,9 @@
   <a href="https://github.com/sponsors/soham131345">
     <img src="https://img.shields.io/badge/%E2%9D%A4-Sponsor-pink?style=for-the-badge&logo=github" alt="Sponsor soham131345">
   </a>
+  <a href="https://www.agensi.io/skills/catch-what-did-your-ai-agent-just-break">
+    <img src="https://img.shields.io/badge/GET_IT_ON-Agensi-blueviolet?style=for-the-badge" alt="Get it on Agensi">
+  </a>
 </p>
 
 ![catch flags a real 4-month Flask regression in 2 seconds](demo/demo.gif)
