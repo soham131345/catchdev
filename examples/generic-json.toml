@@ -1,0 +1,12 @@
+version = 1
+[run]
+base = "origin/main"
+[checks.contract]
+runner = "process"
+command = "my-verifier --format json --output catch-findings.json"
+report = "catch-findings.json"
+# JSON may be an array or contain findings/results/observations. Supported fields:
+# subject/id/name/ruleId, status, message/description, category/type,
+# location/path, severity. FAIL is the default finding status.
+[policy]
+allow = ["PASS", "PRE_EXISTING", "RESOLVED", "NOT_APPLICABLE"]

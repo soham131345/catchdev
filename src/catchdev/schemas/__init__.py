@@ -1,0 +1,1 @@
+"""Published CatchDev JSON schemas."""

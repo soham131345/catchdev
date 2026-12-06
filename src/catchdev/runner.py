@@ -20,6 +20,8 @@ from .mapper import AffectedTests
 
 @dataclass
 class TestResult:
+    __test__ = False  # Domain model, not a pytest test class.
+
     test_id: str           # "tests/test_auth.py::test_token_refresh"
     passed: bool
     duration: float = 0.0

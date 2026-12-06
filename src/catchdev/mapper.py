@@ -102,12 +102,12 @@ def _raw_imports(path: Path, rel_path: str) -> list[str]:
     return mods
 
 
-def build_import_graph(root: str = ".") -> dict[str, set[str]]:
-    """Return {file: {internal files it imports}}, using the disk cache."""
+def build_import_graph(root: str = ".", write_cache: bool = True) -> dict[str, set[str]]:
+    """Return {file: {internal files it imports}}, optionally using the disk cache."""
     root_path = Path(root).resolve()
     cache_file = root_path / CACHE_NAME
     cache: dict = {"version": _CACHE_VERSION, "entries": {}}
-    if cache_file.exists():
+    if write_cache and cache_file.exists():
         try:
             loaded = json.loads(cache_file.read_text())
             if loaded.get("version") == _CACHE_VERSION:
@@ -151,12 +151,13 @@ def build_import_graph(root: str = ".") -> dict[str, set[str]]:
                 resolved.add(target)
         graph[rel] = resolved
 
-    try:
-        cache_file.write_text(json.dumps(
-            {"version": _CACHE_VERSION, "entries": new_entries}
-        ))
-    except OSError:
-        pass
+    if write_cache:
+        try:
+            cache_file.write_text(json.dumps(
+                {"version": _CACHE_VERSION, "entries": new_entries}
+            ))
+        except OSError:
+            pass
     return graph
 
 
@@ -215,7 +216,7 @@ def _test_functions_referencing(path: Path, names: set[str]) -> list[str]:
 # main entry
 # ---------------------------------------------------------------------------
 
-def find_affected_tests(diff: DiffResult, root: str = ".") -> AffectedTests:
+def find_affected_tests(diff: DiffResult, root: str = ".", write_cache: bool = True) -> AffectedTests:
     root_path = Path(root).resolve()
     result = AffectedTests()
 
@@ -224,7 +225,7 @@ def find_affected_tests(diff: DiffResult, root: str = ".") -> AffectedTests:
     if not py_changes and not deleted:
         return result
 
-    graph = build_import_graph(root)
+    graph = build_import_graph(root, write_cache=write_cache)
     reverse: dict[str, set[str]] = {}
     for src, targets in graph.items():
         for t in targets:

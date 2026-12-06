@@ -1,0 +1,119 @@
+"""Human-readable terminal and portable Markdown reports."""
+from __future__ import annotations
+
+from collections import Counter
+from pathlib import Path
+from typing import Any
+
+from rich.console import Console
+from rich.table import Table
+
+from .models import Evidence
+
+console = Console()
+err_console = Console(stderr=True)
+COLORS = {
+    "PASS": "green", "RESOLVED": "green", "NOT_APPLICABLE": "dim",
+    "PRE_EXISTING": "yellow", "NEW": "red", "CHANGED": "red",
+    "FLAKY": "magenta", "INFRA": "red", "SKIPPED": "yellow", "UNKNOWN": "yellow",
+}
+
+
+def print_evidence(evidence: Evidence) -> None:
+    verdict_color = "green" if evidence.verdict == "PASS" else "red" if evidence.verdict in {"FAIL", "ERROR"} else "yellow"
+    console.print(f"\n[bold]CatchDev[/bold] · [bold {verdict_color}]{evidence.verdict}[/bold {verdict_color}] · run {evidence.run_id[:12]}")
+    console.print(f"base {evidence.revisions['base_commit'][:12]} → current {evidence.revisions['head_commit'][:12]}"
+                  + (" + working tree" if evidence.revisions["dirty"] else ""))
+    for check in evidence.checks:
+        counts = Counter(state.state for state in check.states)
+        summary = ", ".join(f"{state}={count}" for state, count in sorted(counts.items())) or "no observations"
+        console.print(f"\n[bold]{check.check_id}[/bold] · {check.runner} · {check.mode}")
+        console.print(f"  comparison: {check.comparison_validity} · {summary}")
+        for state in check.states:
+            color = COLORS.get(state.state, "white")
+            console.print(f"  {state.state} ", style=color, end="")
+            console.print(state.subject, markup=False)
+            if state.message and state.state not in {"PASS", "NOT_APPLICABLE"}:
+                console.print(f"    {state.message[:500]}", markup=False)
+            if state.reason and state.state not in {"PASS", "NOT_APPLICABLE"}:
+                console.print("    " + state.reason, style="dim", markup=False)
+            if state.exception:
+                console.print(f"    [yellow]exception by {state.exception['approver']} until {state.exception['expires']}[/yellow]")
+    console.print(f"\n[bold {verdict_color}]RESULT: {evidence.verdict}[/bold {verdict_color}] · exit {evidence.exit_code}")
+    if evidence.policy.reasons:
+        console.print("Policy: " + "; ".join(evidence.policy.reasons), markup=False)
+    console.print("[dim]Unsigned execution evidence. Raw logs remain local unless you explicitly share them.[/dim]")
+
+
+def _escape(value: str) -> str:
+    return value.replace("|", "\\|").replace("\n", " ").strip()
+
+
+def render_markdown(evidence: Evidence | dict[str, Any]) -> str:
+    data = evidence.to_dict() if isinstance(evidence, Evidence) else evidence
+    lines = [
+        "<!-- catchdev-report -->", "## CatchDev differential verification", "",
+        f"**{data['verdict']}** · run `{data['run_id']}` · exit `{data['exit_code']}`", "",
+        f"Base `{data['revisions']['base_commit']}` → current `{data['revisions']['head_commit']}`"
+        + (" + working tree" if data["revisions"]["dirty"] else ""), "",
+        "| Check | Runner | Mode | Comparison | Outcomes |", "|---|---|---|---|---|",
+    ]
+    for check in data["checks"]:
+        counts = Counter(state["state"] for state in check["states"])
+        summary = ", ".join(f"{key}: {value}" for key, value in sorted(counts.items())) or "none"
+        lines.append(f"| {_escape(check['check_id'])} | {check['runner']} | {check['mode']} | {check['comparison_validity']} | {_escape(summary)} |")
+    lines += ["", "### Observations", ""]
+    for check in data["checks"]:
+        lines += [f"#### {check['check_id']}", ""]
+        if not check["states"]:
+            lines += ["No observations.", ""]
+        for state in check["states"]:
+            lines.append(f"- **{state['state']}** `{_escape(state['subject'])}`")
+            if state.get("message"):
+                lines.append(f"  - {_escape(state['message'])[:1000]}")
+            if state.get("reason"):
+                lines.append(f"  - {_escape(state['reason'])}")
+            if state.get("fingerprint"):
+                lines.append(f"  - Fingerprint: `{state['fingerprint']}`")
+            if state.get("exception"):
+                exc = state["exception"]
+                lines.append(f"  - Exception: {exc['approver']}, expires {exc['expires']} — {_escape(exc['reason'])}")
+        lines.append("")
+    if data["policy"]["reasons"]:
+        lines += ["### Policy decision", ""] + [f"- {_escape(reason)}" for reason in data["policy"]["reasons"]] + [""]
+    lines += [
+        "### Evidence boundary", "",
+        f"- Evidence digest: `{data.get('evidence_digest', '')}`",
+        "- This is unsigned execution evidence, not a cryptographic attestation.",
+        "- Raw logs and reports are local artifacts; review and redact them before sharing.",
+        "- PASS describes only the named checks and recorded environments, not bug-free code.", "",
+        "<sub>Generated by [CatchDev](https://github.com/soham131345/catchdev).</sub>", "",
+    ]
+    return "\n".join(lines)
+
+
+def write_markdown(evidence: Evidence, path: str | Path) -> Path:
+    destination = Path(path)
+    destination.parent.mkdir(parents=True, exist_ok=True)
+    destination.write_text(render_markdown(evidence), encoding="utf-8")
+    return destination
+
+
+def explain_text(data: dict[str, Any]) -> str:
+    lines = [f"CatchDev verdict: {data['verdict']} (exit {data['exit_code']})",
+             f"Run: {data['run_id']}", f"Created: {data['created_at']}",
+             f"Base: {data['revisions']['base_commit']}", f"Head: {data['revisions']['head_commit']}",
+             f"Working-tree digest: {data['revisions']['tree_digest']}", ""]
+    for check in data["checks"]:
+        lines.append(f"{check['check_id']} [{check['runner']}; {check['mode']}; {check['comparison_validity']}]")
+        lines.append(f"  Command: {check['command']}")
+        for attempt in check["attempts"]:
+            lines.append(f"  Attempt {attempt['side']} #{attempt['number']}: exit={attempt['exit_code']} "
+                         f"timeout={attempt['timed_out']} observations={len(attempt['observations'])}")
+            if attempt["error"]:
+                lines.append(f"    {attempt['error_kind']}: {attempt['error']}")
+        for state in check["states"]:
+            lines.append(f"  {state['state']}: {state['subject']} — {state.get('reason', '')}")
+        lines.append("")
+    lines.extend(["Policy reasons:"] + [f"- {reason}" for reason in data["policy"]["reasons"]])
+    return "\n".join(lines).rstrip() + "\n"

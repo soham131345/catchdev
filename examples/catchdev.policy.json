@@ -1,0 +1,13 @@
+{
+  "schema_version": "catchdev.policy.v0",
+  "policy_id": "example/default",
+  "required_checks": ["unit"],
+  "allowed_outcomes": ["PASS", "PRE_EXISTING", "RESOLVED", "NOT_APPLICABLE"],
+  "retry_limits": {"maximum": 3},
+  "adapter_constraints": {"allowed": ["process", "junit", "sarif"]},
+  "exception_rules": {"allow_unknown": false, "maximum_days": 30},
+  "evidence_retention": {"days": 30},
+  "ai_permissions": {"allow_external": false, "allow_test_edits": false},
+  "external_provider_policy": {"allowed_providers": []},
+  "signature_requirements": {"required": false, "trusted_keys": []}
+}

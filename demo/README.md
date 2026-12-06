@@ -1,66 +1,56 @@
-# The killer demo: catch vs. a real 4-month Flask bug
+# CatchDev demos
 
-**The bug.** Flask 3.1.0 (2024-11-13) shipped `SECRET_KEY_FALLBACKS` key
-rotation with the fallback keys in the wrong order — sessions signed with an
-older key were silently dropped. It went unnoticed for ~4 months until
-[`fb541598`](https://github.com/pallets/flask/commit/fb54159861708558b5f5658ebdc14709d984361c)
-("secret key rotation: fix key list ordering", merged 2025-03-10, released in
-3.1.1 on 2025-05-13) fixed it and added the regression test.
+## Differential multi-check demo (no network)
 
-**The demo.** Check out Flask one commit before the fix, stage the regression
-test that later exposed the bug, run `catch`. It maps the change through the
-import graph, runs the affected tests, re-runs failures against the pre-diff
-baseline — and flags exactly the regression, in about 2 seconds:
+Run from the CatchDev checkout after `pip install -e .`:
 
-```
-╭─────────── CATCH REPORT ────────────╮
-│ 2 files changed, 350 tests affected │
-╰─────────────────────────────────────╯
-
-✗ NEW FAILURES (1)
-  tests/test_basic.py::test_session_secret_key_fallbacks
-    → diff touches src/flask/sessions.py:open_session() (via
-      src/flask/globals.py → src/flask/debughelpers.py)
-    → test file itself changed:test_session_secret_key_fallbacks()
-    → AssertionError: assert {'a': 1} == {}
-
-~ PRE-EXISTING FAILURES (3) — already broken before your diff
-  examples/javascript/tests/test_js_example.py
-  examples/tutorial/tests/test_auth.py
-  tests/test_reqctx.py::test_bad_environ_raises_bad_request
-
-✓ 346 affected tests pass
-
-RESULT: FAIL — do not commit
+```bash
+python demo/differential_demo.py
 ```
 
-(verbatim output; the two `examples/` errors and the `test_reqctx` failure are
-environment artifacts of running a 2025 tree against 2026 dependency versions —
-catch correctly classifies them as pre-existing by re-running them against the
-baseline in a temp git worktree.)
+The script creates a temporary Git repository. Its base has one inherited unit failure. Current adds one unit failure and one SARIF security finding. CatchDev executes actual base/current snapshots and is expected to return exit `1`.
 
-## Reproduce it yourself
+```bash
+python demo/differential_demo.py --output /tmp/catchdev-demo
+cd /tmp/catchdev-demo
+catch validate catch-evidence.json
+catch explain catch-evidence.json
+```
+
+The generated `catch-evidence.json`, `catch-report.md`, and `.catchdev/logs/` contain the complete evidence.
+
+## Legacy Flask regression demo
+
+Flask 3.1.0 shipped `SECRET_KEY_FALLBACKS` rotation with fallback keys in the wrong order. Commit [`fb541598`](https://github.com/pallets/flask/commit/fb54159861708558b5f5658ebdc14709d984361c) fixed it and added a regression test. The original CatchDev workflow stages that test on the preceding commit, selects affected tests, and compares failures against the pre-diff baseline.
 
 ```bash
 git clone https://github.com/pallets/flask.git && cd flask
-git checkout fb541598~1          # the day before the fix; bug is live
+git checkout fb541598~1
 git show fb541598:tests/test_basic.py > tests/test_basic.py
-pip install -e . "pytest==8.3.5" # pytest 9 removed monkeypatch.notset (used by flask's conftest then)
+pip install -e . "pytest==8.3.5"
 git add -A
-catch                            # → red ✗, exit code 1
+catch --staged --skip-deps  # expected exit 1
 ```
 
-Sanity check: `git checkout fb541598` (the fix) and the same test passes.
+Sanity check: `git checkout fb541598` and the same test passes.
 
-## About demo.gif
+## Terminal GIF
 
-`demo.gif` re-renders this exact recorded run as an animated terminal
-(readable font, < 15 s, < 1 MB). The command sequence, test id, assertion and
-counts are verbatim from the real run above. To record a live version instead:
+`demo.gif` is a 1200×760 terminal-style animation of the v0.2 differential workflow: inherited and new unit failures, a new SARIF finding, policy failure, and offline evidence validation. It is rendered from text with Pillow, not a recording of a terminal session.
+
+Regenerate it from the repository root:
 
 ```bash
-asciinema rec demo.cast        # run the steps above
-# then convert, e.g. with agg (https://github.com/asciinema/agg):
-agg demo.cast demo.gif
+python -m pip install Pillow
+python demo/generate_terminal_gif.py
 ```
 
+The generator overwrites `demo/demo.gif`. Edit the `SCRIPT` entries in `demo/generate_terminal_gif.py` to change the narration or timing. The repository README embeds this GIF.
+
+## Zero-cost bounded agent repair
+
+```bash
+python demo/agent_repair_demo.py
+```
+
+The demo creates a disposable repository, generates an agent request package, rejects a forbidden policy edit, applies a scoped proposal, and prints before FAIL 1 and after PASS 0 evidence. It uses no model API.

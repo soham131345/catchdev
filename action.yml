@@ -1,46 +1,258 @@
-name: "Catchdevdiff"
-description: "Tells you what your AI coding agent just broke — runs affected tests, flags sus deps"
+name: "CatchDev Differential Verification"
+description: "Run repository checks on base and current, compare evidence, and enforce policy"
+author: "Soham"
 branding:
   icon: "check-circle"
   color: "red"
 inputs:
+  base:
+    description: "Base ref; empty uses run.base from .catchdev.toml"
+    required: false
+    default: ""
+  config:
+    description: "Path to the CatchDev manifest"
+    required: false
+    default: ".catchdev.toml"
+  quick:
+    description: "Use affected-pytest selection with safe full-suite fallback"
+    required: false
+    default: "false"
+  dependencies:
+    description: "Run the optional PyPI dependency plugin (true/false); empty uses the manifest"
+    required: false
+    default: ""
+  fail-on-suspicious:
+    description: "Legacy compatibility: block suspicious dependencies"
+    required: false
+    default: "false"
   all-tests:
-    description: "Run full test suite instead of affected tests"
+    description: "Legacy compatibility: disable quick selection"
+    required: false
     default: "false"
   skip-deps:
-    description: "Skip dependency risk checks"
+    description: "Legacy compatibility: disable dependency checking"
+    required: false
     default: "false"
-  fail-on-suspicious:
-    description: "Fail on suspicious (not just dangerous) deps"
+  comment:
+    description: "Create or update one sticky PR comment"
+    required: false
+    default: "true"
+  commit-status:
+    description: "Publish a commit status named catchdev/verify"
+    required: false
+    default: "true"
+  upload-artifacts:
+    description: "Upload evidence, Markdown, and local raw logs"
+    required: false
+    default: "true"
+  redact-logs:
+    description: "Redact declared environment values before saving logs"
+    required: false
+    default: "true"
+  python-version:
+    description: "Python version used to install CatchDev"
+    required: false
+    default: "3.12"
+  policy-bundle:
+    description: "Versioned JSON policy bundle; resolve authoritative CI policy from a protected ref"
+    required: false
+    default: ""
+  policy-protected-ref:
+    description: "Protected Git ref used to resolve the policy bundle in CI"
+    required: false
+    default: ""
+  evidence-artifact:
+    description: "Evidence JSON filename"
+    required: false
+    default: "catch-evidence.json"
+  history-upload:
+    description: "Store finalized evidence in SQLite and upload the database"
+    required: false
     default: "false"
+  ai-mode:
+    description: "none, ollama, gemini, anthropic, or openai-compatible; default none"
+    required: false
+    default: "none"
+  ai-model:
+    description: "Explicit AI model for advisory explanation"
+    required: false
+    default: ""
+  allow-external-ai:
+    description: "Allow redacted advisory prompts to leave the runner"
+    required: false
+    default: "false"
+  signature-file:
+    description: "Optional detached evidence signature envelope"
+    required: false
+    default: ""
+  signature-public-key:
+    description: "Optional public key file; never provide a private key"
+    required: false
+    default: ""
+  trusted-key-id:
+    description: "Optional trusted Ed25519 public key ID"
+    required: false
+    default: ""
+  github-token:
+    description: "Token used for PR comments and commit status"
+    required: false
+    default: "${{ github.token }}"
+outputs:
+  verdict:
+    description: "PASS, FAIL, ERROR, UNKNOWN, or EXCEPTION_REQUIRED"
+    value: ${{ steps.verify.outputs.verdict }}
+  exit-code:
+    description: "CatchDev policy exit code"
+    value: ${{ steps.verify.outputs.exit-code }}
+  evidence:
+    description: "Path to evidence JSON"
+    value: "${{ inputs.evidence-artifact }}"
+  report:
+    description: "Path to the Markdown report"
+    value: "catch-report.md"
 runs:
   using: "composite"
   steps:
-    - name: Install catch
+    - name: Install Python
+      uses: actions/setup-python@v5
+      with:
+        python-version: ${{ inputs.python-version }}
+    - name: Install CatchDev
       shell: bash
-      run: pip install catchdev
-    - name: Run catch
+      run: python -m pip install "${{ github.action_path }}"
+    - name: Fetch explicit base
+      if: inputs.base != ''
+      shell: bash
+      env:
+        BASE: ${{ inputs.base }}
+      run: |
+        if [[ "$BASE" != *"/"* ]]; then git fetch --no-tags --prune origin "$BASE"; fi
+    - name: Run differential verification
+      id: verify
+      shell: bash
+      env:
+        INPUT_BASE: ${{ inputs.base }}
+        INPUT_CONFIG: ${{ inputs.config }}
+        INPUT_QUICK: ${{ inputs.quick }}
+        INPUT_DEPENDENCIES: ${{ inputs.dependencies }}
+        INPUT_ALL_TESTS: ${{ inputs.all-tests }}
+        INPUT_SKIP_DEPS: ${{ inputs.skip-deps }}
+        INPUT_FAIL_SUSPICIOUS: ${{ inputs.fail-on-suspicious }}
+        INPUT_REDACT: ${{ inputs.redact-logs }}
+        INPUT_EVIDENCE: ${{ inputs.evidence-artifact }}
+      run: |
+        args=(verify --config "$INPUT_CONFIG" --output-json "$INPUT_EVIDENCE" --output-md catch-report.md)
+        [[ -n "$INPUT_BASE" ]] && args+=(--base "$INPUT_BASE")
+        [[ "$INPUT_QUICK" == "true" && "$INPUT_ALL_TESTS" != "true" ]] && args+=(--quick)
+        [[ "$INPUT_DEPENDENCIES" == "true" && "$INPUT_SKIP_DEPS" != "true" ]] && args+=(--deps)
+        [[ "$INPUT_DEPENDENCIES" == "false" || "$INPUT_SKIP_DEPS" == "true" ]] && args+=(--no-deps)
+        [[ "$INPUT_FAIL_SUSPICIOUS" == "true" ]] && args+=(--fail-on-suspicious)
+        [[ "$INPUT_REDACT" == "true" ]] && args+=(--redact-logs)
+        set +e
+        catch "${args[@]}"
+        code=$?
+        set -e
+        verdict=ERROR
+        [[ $code -eq 0 ]] && verdict=PASS
+        [[ $code -eq 1 ]] && verdict=FAIL
+        [[ $code -eq 3 ]] && verdict=UNKNOWN
+        [[ $code -eq 4 ]] && verdict=EXCEPTION_REQUIRED
+        echo "exit-code=$code" >> "$GITHUB_OUTPUT"
+        echo "verdict=$verdict" >> "$GITHUB_OUTPUT"
+        echo "catchdev_exit_code=$code" >> "$GITHUB_ENV"
+        exit 0
+    - name: Replay authoritative organizational policy
+      if: always() && inputs.policy-bundle != '' && hashFiles(format('{0}', inputs.evidence-artifact)) != ''
+      shell: bash
+      env:
+        POLICY_BUNDLE: ${{ inputs.policy-bundle }}
+        PROTECTED_REF: ${{ inputs.policy-protected-ref }}
+        EVIDENCE_FILE: ${{ inputs.evidence-artifact }}
+      run: |
+        if [[ -z "$PROTECTED_REF" ]]; then echo "Protected policy ref is required in CI"; code=2; exit 0; fi
+        git show "$PROTECTED_REF:$POLICY_BUNDLE" > .catchdev-authoritative-policy.json
+        set +e
+        catch replay-policy "$EVIDENCE_FILE" --policy .catchdev-authoritative-policy.json --offline
+        code=$?
+        set -e
+        if [[ "${catchdev_exit_code:-2}" == "0" && "$code" != "0" ]]; then
+          echo "catchdev_exit_code=$code" >> "$GITHUB_ENV"
+        fi
+        exit 0
+    - name: Store finalized run history
+      if: always() && inputs.history-upload == 'true' && hashFiles(format('{0}', inputs.evidence-artifact)) != ''
+      shell: bash
+      run: catch history add "${{ inputs.evidence-artifact }}" --store .catchdev/history/history.db
+    - name: Optional advisory AI explanation
+      if: always() && inputs.ai-mode != 'none' && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.fork == false)
+      shell: bash
+      env:
+        AI_MODE: ${{ inputs.ai-mode }}
+        AI_MODEL: ${{ inputs.ai-model }}
+        ALLOW_EXTERNAL: ${{ inputs.allow-external-ai }}
+        EVIDENCE_FILE: ${{ inputs.evidence-artifact }}
+      continue-on-error: true
+      run: |
+        args=(explain --ai --provider "$AI_MODE" "$EVIDENCE_FILE")
+        [[ -n "$AI_MODEL" ]] && args+=(--model "$AI_MODEL")
+        [[ "$ALLOW_EXTERNAL" == "true" ]] && args+=(--allow-external)
+        catch "${args[@]}" || echo "AI advisory failed; deterministic exit remains ${catchdev_exit_code}"
+    - name: Verify optional evidence signature
+      if: always() && inputs.signature-file != ''
       shell: bash
       run: |
-        ARGS="--output catch-report.md"
-        # In a PR, catch auto-diffs against origin/$GITHUB_BASE_REF.
-        # Outside a PR, fall back to the last commit.
-        [ -z "$GITHUB_BASE_REF" ] && ARGS="--commit HEAD~1 $ARGS"
-        [ "${{ inputs.all-tests }}" = "true" ] && ARGS="$ARGS --all-tests"
-        [ "${{ inputs.skip-deps }}" = "true" ] && ARGS="$ARGS --skip-deps"
-        [ "${{ inputs.fail-on-suspicious }}" = "true" ] && ARGS="$ARGS --fail-on-suspicious"
-        catch $ARGS
-    - name: Comment report on PR
-      if: always() && github.event_name == 'pull_request'
-      uses: actions/github-script@v7
+        args=(evidence verify "${{ inputs.signature-file }}" --evidence "${{ inputs.evidence-artifact }}" --public-key "${{ inputs.signature-public-key }}")
+        [[ -n "${{ inputs.trusted-key-id }}" ]] && args+=(--trusted-key "${{ inputs.trusted-key-id }}")
+        catch "${args[@]}"
+    - name: Upload evidence bundle
+      if: always() && inputs.upload-artifacts == 'true'
+      uses: actions/upload-artifact@v4
       with:
+        name: catchdev-evidence-${{ github.run_id }}-${{ github.run_attempt }}
+        path: |
+          ${{ inputs.evidence-artifact }}
+          catch-report.md
+          .catchdev/ai/
+          .catchdev/logs/
+        if-no-files-found: warn
+        retention-days: 14
+    - name: Update sticky PR comment
+      if: always() && github.event_name == 'pull_request' && inputs.comment == 'true'
+      uses: actions/github-script@v7
+      continue-on-error: true
+      with:
+        github-token: ${{ inputs.github-token }}
         script: |
           const fs = require('fs');
-          if (!fs.existsSync('catch-report.md')) return;
+          if (!fs.existsSync('catch-report.md')) { core.warning('No CatchDev report was generated'); return; }
           const body = fs.readFileSync('catch-report.md', 'utf8');
-          await github.rest.issues.createComment({
-            owner: context.repo.owner,
-            repo: context.repo.repo,
-            issue_number: context.issue.number,
-            body,
+          const marker = '<!-- catchdev-report -->';
+          const comments = await github.paginate(github.rest.issues.listComments, {
+            owner: context.repo.owner, repo: context.repo.repo, issue_number: context.issue.number,
           });
+          const previous = comments.find(c => c.body && c.body.includes(marker));
+          if (previous) {
+            await github.rest.issues.updateComment({owner: context.repo.owner, repo: context.repo.repo, comment_id: previous.id, body});
+          } else {
+            await github.rest.issues.createComment({owner: context.repo.owner, repo: context.repo.repo, issue_number: context.issue.number, body});
+          }
+    - name: Publish commit status
+      if: always() && inputs.commit-status == 'true'
+      uses: actions/github-script@v7
+      continue-on-error: true
+      with:
+        github-token: ${{ inputs.github-token }}
+        script: |
+          const code = Number(process.env.catchdev_exit_code ?? 2);
+          const state = code === 0 ? 'success' : (code === 1 || code === 4) ? 'failure' : 'error';
+          await github.rest.repos.createCommitStatus({
+            owner: context.repo.owner, repo: context.repo.repo, sha: context.sha,
+            state, context: 'catchdev/verify', target_url: `${context.serverUrl}/${context.repo.owner}/${context.repo.repo}/actions/runs/${context.runId}`,
+            description: code === 0 ? 'Differential checks passed' : `CatchDev exit ${code}; inspect evidence`,
+          });
+    - name: Enforce CatchDev exit code
+      if: always()
+      shell: bash
+      run: |
+        code=${catchdev_exit_code:-2}
+        if [[ "$code" != "0" ]]; then exit "$code"; fi

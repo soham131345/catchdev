@@ -1,0 +1,23 @@
+version = 1
+[run]
+base = "origin/main"
+dependencies = "revision-deps"
+install = "python -m pip install -e ."
+env = ["DATABASE_URL"]
+tool_versions = { python = "python --version", pytest = "pytest --version" }
+[checks.unit]
+runner = "junit"
+command = "python -m pytest -q --junitxml=catch-unit.xml"
+report = "catch-unit.xml"
+timeout = 600
+retries = 1
+paths = ["src/**", "tests/**", "pyproject.toml", "uv.lock"]
+[checks.security]
+runner = "sarif"
+command = "semgrep scan --sarif --output catch-security.sarif ."
+report = "catch-security.sarif"
+timeout = 600
+needs = ["unit"]
+[policy]
+allow = ["PASS", "PRE_EXISTING", "RESOLVED", "NOT_APPLICABLE"]
+exception_states = ["NEW"]

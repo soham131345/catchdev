@@ -1,0 +1,26 @@
+version = 1
+[run]
+base = "origin/main"
+dependencies = "same-deps"
+# Commands run in isolated base/current snapshots. No CatchDev source change is needed.
+[checks.python]
+runner = "junit"
+command = "cd services/api && pytest -q --junitxml=../../catch-python.xml"
+report = "catch-python.xml"
+paths = ["services/api/**"]
+[checks.contracts]
+runner = "process"
+command = "oasdiff breaking {base}/openapi.yaml {current}/openapi.yaml --format json"
+mode = "custom-differential"
+paths = ["openapi.yaml"]
+[checks.migrations]
+runner = "process"
+command = "squawk db/migrations/*.sql"
+mode = "current-only"
+paths = ["db/migrations/**"]
+[checks.go]
+runner = "process"
+command = "cd services/worker && go test ./..."
+paths = ["services/worker/**"]
+[policy]
+allow = ["PASS", "PRE_EXISTING", "RESOLVED", "NOT_APPLICABLE"]

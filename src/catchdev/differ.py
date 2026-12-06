@@ -84,7 +84,33 @@ def get_diff(staged: bool = True, commit: str | None = None, cwd: str = ".") -> 
             text = _git(["diff", "--unified=0"], cwd)
     else:
         text = _git(["diff", "--unified=0"], cwd)
-    return parse_diff(text, cwd=cwd)
+    result = parse_diff(text, cwd=cwd)
+    _add_untracked_files(result, cwd)
+    return result
+
+
+def _add_untracked_files(result: DiffResult, cwd: str) -> None:
+    """Include non-ignored untracked files, which ordinary `git diff` omits."""
+    known = {item.path for item in result.files}
+    names = _git(["ls-files", "--others", "--exclude-standard", "-z"], cwd)
+    for name in names.split("\0"):
+        if not name or name in known:
+            continue
+        path = Path(cwd) / name
+        try:
+            lines = path.read_text(encoding="utf-8", errors="replace").splitlines()
+        except (OSError, UnicodeError):
+            continue
+        changed = ChangedFile(
+            path=name,
+            changed_lines=list(range(1, len(lines) + 1)),
+            is_new_file=True,
+            is_python=name.endswith(".py"),
+        )
+        result.files.append(changed)
+        for dependency in _extract_deps(changed, lines, cwd):
+            if dependency not in result.new_dependencies:
+                result.new_dependencies.append(dependency)
 
 
 def parse_diff(text: str, cwd: str = ".") -> DiffResult:

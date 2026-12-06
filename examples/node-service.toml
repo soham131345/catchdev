@@ -1,0 +1,20 @@
+version = 1
+[run]
+base = "origin/main"
+dependencies = "revision-deps"
+install = "npm ci"
+tool_versions = { node = "node --version", npm = "npm --version" }
+# Jest and many JS test runners can emit JUnit through their standard reporters.
+[checks.unit]
+runner = "junit"
+command = "npm test -- --reporters=default --reporters=jest-junit"
+report = "junit.xml"
+timeout = 600
+paths = ["src/**", "test/**", "tests/**", "package.json", "package-lock.json"]
+[checks.eslint]
+runner = "sarif"
+command = "npx eslint . --format @microsoft/eslint-formatter-sarif --output-file catch-eslint.sarif"
+report = "catch-eslint.sarif"
+mode = "differential"
+[policy]
+allow = ["PASS", "PRE_EXISTING", "RESOLVED", "NOT_APPLICABLE"]

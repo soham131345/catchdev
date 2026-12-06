@@ -30,7 +30,7 @@ def print_report(diff: DiffResult, affected: AffectedTests,
     ))
 
     if results.error:
-        err_console.print(f"[red]✗ could not run tests:[/red] {results.error}")
+        err_console.print("✗ could not run tests: " + results.error, style="red", markup=False)
 
     # --- new failures -----------------------------------------------------
     if results.new_failures:
@@ -92,9 +92,11 @@ def print_report(diff: DiffResult, affected: AffectedTests,
 
 def get_exit_code(results: RunResult, dep_risks: list[DepRisk],
                   fail_on_suspicious: bool = False) -> int:
-    """0 = clean. 1 = new failures or dangerous deps. 2 = catch couldn't run."""
+    """0 = pass, 1 = policy failure, 2 = execution error, 3 = unknown."""
     if results.error:
         return 2
+    if results.no_tests:
+        return 3
     if results.new_failures:
         return 1
     blocking = {"dangerous"} | ({"suspicious"} if fail_on_suspicious else set())

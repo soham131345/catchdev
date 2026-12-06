@@ -1,19 +1,23 @@
-# catch runs catch on its own PRs — dogfooding
-name: Catch
+# Dogfood the differential engine on CatchDev's own pull requests.
+name: CatchDev
 on: [pull_request]
+permissions:
+  contents: read
+  pull-requests: write
+  statuses: write
+concurrency:
+  group: catchdev-verify-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
 jobs:
-  catch:
+  verify:
     runs-on: ubuntu-latest
-    permissions:
-      issues: write        # to post the report as a PR comment
-      pull-requests: write
     steps:
       - uses: actions/checkout@v4
         with:
-          fetch-depth: 0        # needed to diff against the PR base
-      - uses: actions/setup-python@v5
-        with:
-          python-version: "3.12"
-      - run: pip install -e .   # install the PR's own project
-      - run: pip install pytest
+          fetch-depth: 0
       - uses: ./
+        with:
+          base: origin/${{ github.base_ref }}
+          comment: "true"
+          commit-status: "true"
+          upload-artifacts: "true"

@@ -1,18 +1,65 @@
 [project]
 name = "catchdev"
-version = "0.1.3"
-description = "Tells you what your AI coding agent just broke"
+version = "0.3.0"
+description = "Run base and current, and see exactly which checks your change broke"
 readme = "README.md"
-license = {text = "MIT"}
+license = "MIT"
 requires-python = ">=3.9"
-dependencies = ["httpx", "rich", "click"]
+dependencies = [
+  "httpx>=0.24",
+  "rich>=12",
+  "click>=8",
+  "jsonschema>=4.18",
+  "tomli>=2; python_version < '3.11'",
+  "cryptography>=41",
+]
+classifiers = [
+  "Development Status :: 4 - Beta",
+  "Environment :: Console",
+  "Intended Audience :: Developers",
+  "Programming Language :: Python :: 3",
+  "Programming Language :: Python :: 3.9",
+  "Programming Language :: Python :: 3.10",
+  "Programming Language :: Python :: 3.11",
+  "Programming Language :: Python :: 3.12",
+  "Programming Language :: Python :: 3.13",
+  "Topic :: Software Development :: Testing",
+  "Topic :: Software Development :: Quality Assurance",
+]
+keywords = ["regression-testing", "differential-testing", "ci-cd", "developer-tools", "verification", "pytest", "sarif"]
+
+[project.urls]
+Homepage = "https://github.com/soham131345/catchdev"
+Repository = "https://github.com/soham131345/catchdev"
+Issues = "https://github.com/soham131345/catchdev/issues"
+Security = "https://github.com/soham131345/catchdev/security/policy"
 
 [project.scripts]
 catch = "catchdev.cli:main"
 
+[project.optional-dependencies]
+dev = ["pytest>=7", "pytest-cov>=4", "build>=1", "twine>=5"]
+
 [build-system]
-requires = ["setuptools"]
+requires = ["setuptools>=68"]
 build-backend = "setuptools.build_meta"
 
 [tool.setuptools.packages.find]
 where = ["src"]
+
+[tool.setuptools.package-data]
+"catchdev.schemas" = ["*.json"]
+"catchdev.history.migrations" = ["*.sql"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra"
+
+[tool.coverage.run]
+source = ["catchdev"]
+branch = true
+
+[tool.coverage.report]
+show_missing = true
+skip_covered = true
+fail_under = 75

@@ -1,23 +1,11 @@
 # Good first issues
 
-File these as GitHub issues with the `good first issue` label after the repo
-goes public. They double as the JS-expansion roadmap signal.
+1. **Adapter fixtures:** Add anonymized JUnit/SARIF/generic JSON samples from a real tool, including malformed, empty, finding, skip, and changed-fingerprint cases.
+2. **Specialist recipes:** Contribute a tested oasdiff, Buf, Squawk, Semgrep, ESLint, Go, Rust, Java, or .NET manifest. Document whether it runs, parses, and compares; do not claim unsupported semantics.
+3. **Environment probes:** Improve runtime/version and service fingerprint recipes without recording raw secret values.
+4. **Windows verification:** Exercise snapshot, timeout, shell exit, and path behavior on Windows and add CI coverage before claiming full v0.2 support.
+5. **Accessibility and report clarity:** Improve terminal/Markdown explanations without changing deterministic observation or policy semantics.
+6. **Evidence compatibility:** Add consumer examples and forward/backward compatibility fixtures for the versioned schema.
+7. **Public correctness corpus:** Add controlled pass/fail/changed/resolved/flaky/infra/unknown repositories with separate expected observations and policy decisions.
 
-1. **Support unittest runner** — runner.py currently shells out to pytest.
-   Add a `--runner unittest` path that discovers and runs affected
-   `unittest.TestCase` methods and parses their results.
-
-2. **npm dependency checking** — depcheck.py only queries PyPI. Add the same
-   hallucination/age/download checks for `package.json` additions against the
-   npm registry (`https://registry.npmjs.org/{pkg}`).
-
-3. **Jest support** — mapper.py assumes Python AST. A first JS step: map
-   changed `.js/.ts` files to `*.test.js` / `__tests__` files via static
-   `import`/`require` parsing, run them with `jest --findRelatedTests`.
-
-4. **`catch --init`** — interactive setup that writes a pre-commit config and
-   the GitHub workflow into the current repo.
-
-5. **Baseline caching** — the baseline worktree re-runs failures on every
-   invocation. Cache baseline results keyed by (base ref, test id) in
-   `.catch_cache.json` to make repeated runs near-instant.
+Avoid baseline caching keyed only by ref/test ID. Any cache must include source, lockfiles, tools, declared environment, services, adapter version, and command; correctness is more important than a near-instant but invalid comparison.

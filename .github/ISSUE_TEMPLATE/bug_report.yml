@@ -1,0 +1,36 @@
+name: Bug report
+description: Report an execution, attribution, adapter, or policy defect
+title: "[Bug]: "
+labels: [bug]
+body:
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected behavior
+      description: Include the expected observation state and policy result separately.
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: Actual behavior
+      description: State the actual verdict and exit code. Redact secrets.
+    validations:
+      required: true
+  - type: textarea
+    id: repro
+    attributes:
+      label: Minimal reproduction
+      description: Commands, manifest, and a small public fixture if possible.
+    validations:
+      required: true
+  - type: input
+    id: versions
+    attributes:
+      label: CatchDev, Python, Git, and OS versions
+    validations:
+      required: true
+  - type: checkboxes
+    id: falsegreen
+    options:
+      - label: This can produce a false PASS or incorrect NEW attribution
