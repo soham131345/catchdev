@@ -2,6 +2,9 @@
 
 **AI proposes. Every check decides.**
 
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.24900373.svg)](https://doi.org/10.5281/zenodo.24900373)
+[![Agensi Catch skill 0.1.2](https://img.shields.io/badge/Agensi_Catch_Skill-0.1.2-8F63DD)](https://www.agensi.io/skills/catch-what-did-your-ai-agent-just-break)
+
 Run base and current, see exactly which checks your change broke, and give coding agents a bounded repair loop grounded in deterministic evidence.
 
 CatchDev runs the checks your repository already uses—tests, lint, security, API contracts, migrations, builds, and arbitrary commands—against isolated base and current snapshots. It separates introduced failures from inherited ones, preserves retries, records environment comparability, and refuses to call incomplete evidence a pass.

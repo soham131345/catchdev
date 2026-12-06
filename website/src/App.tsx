@@ -171,6 +171,14 @@ function App() {
           <div><span>03 / VERIFY</span><CopyCommand>catch verify --base origin/main</CopyCommand></div>
         </div>
         <p className="start-note">Python 3.9+ and Git. Linux and macOS support targets</p>
+        <div className="project-badges" aria-label="Project publication and skill badges">
+          <a href="https://doi.org/10.5281/zenodo.24900373" target="_blank" rel="noreferrer" aria-label="CatchDev archive on Zenodo">
+            <img src="https://zenodo.org/badge/DOI/10.5281/zenodo.24900373.svg" alt="CatchDev DOI 10.5281/zenodo.24900373" />
+          </a>
+          <a href="https://www.agensi.io/skills/catch-what-did-your-ai-agent-just-break" target="_blank" rel="noreferrer" aria-label="Catch skill version 0.1.2 on Agensi">
+            <img src="https://img.shields.io/badge/Agensi_Catch_Skill-0.1.2-8F63DD" alt="Agensi Catch Skill 0.1.2" />
+          </a>
+        </div>
       </section>
 
       <section className="principles">
