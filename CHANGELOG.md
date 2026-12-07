@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.3.1 Preview ? 2026-12-07
+
+### Fixed
+
+- Fixed annotation evaluation during imports on Python 3.9.
+- Added standard-library discovery compatible with Python 3.9.
+- Made the replay-policy command name consistent across supported Click versions.
+- Pinned Ubuntu CI to 24.04 so Python 3.9 remains available.
+
+### Validation
+
+- All 115 tests passed locally under Python 3.9 and Python 3.12.
+- The complete GitHub CI matrix passed across Python 3.9, 3.12, and 3.13 on Ubuntu and macOS.
+- This remains a Preview release. External-trial Beta acceptance is still incomplete.
+
 ## 0.3.0 release candidate
 
 ### Added

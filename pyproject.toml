@@ -1,6 +1,6 @@
 [project]
 name = "catchdev"
-version = "0.3.0"
+version = "0.3.1"
 description = "Run base and current, and see exactly which checks your change broke"
 readme = "README.md"
 license = "MIT"
@@ -14,7 +14,7 @@ dependencies = [
   "cryptography>=41",
 ]
 classifiers = [
-  "Development Status :: 4 - Beta",
+  "Development Status :: 3 - Alpha",
   "Environment :: Console",
   "Intended Audience :: Developers",
   "Programming Language :: Python :: 3",

@@ -25,3 +25,4 @@ htmlcov/
 *.sqlite3
 *.sig.json
 .catchdev-agent-*/
+.venv-release/
