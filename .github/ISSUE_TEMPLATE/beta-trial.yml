@@ -1,0 +1,108 @@
+name: CatchDev v0.3 external Beta trial
+description: Report a completed trial of CatchDev v0.3.1 on a real repository.
+title: "[Beta trial]: "
+labels: ["beta-trial"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for testing CatchDev. Use a real repository and report honest results, including failures. Do not attach secrets, private source, unredacted logs, API keys, signing keys, or raw evidence containing sensitive information.
+  - type: input
+    id: participant
+    attributes:
+      label: Developer or team name
+      description: A GitHub username, team name, or other non-sensitive identifier.
+    validations:
+      required: true
+  - type: input
+    id: repository
+    attributes:
+      label: Repository type
+      description: Languages, frameworks, test runner, and approximate size. A public URL is optional.
+      placeholder: "Example: Python/FastAPI, pytest, about 120 tests"
+    validations:
+      required: true
+  - type: dropdown
+    id: os
+    attributes:
+      label: Operating system
+      options:
+        - Windows
+        - Linux
+        - macOS
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: Python and CatchDev versions
+      description: Output from python --version and catch --version.
+      placeholder: "Python 3.13.1; CatchDev 0.3.1"
+    validations:
+      required: true
+  - type: dropdown
+    id: install
+    attributes:
+      label: Clean installation from PyPI
+      options:
+        - Succeeded without help
+        - Succeeded after documentation or environment fixes
+        - Failed
+    validations:
+      required: true
+  - type: textarea
+    id: first-run
+    attributes:
+      label: First verification run
+      description: Give the commands used, the checks configured, the verdict, and anything confusing. Redact sensitive details.
+      placeholder: "catch init; catch verify --base main"
+    validations:
+      required: true
+  - type: dropdown
+    id: introduced
+    attributes:
+      label: Introduced-failure test
+      options:
+        - Correctly identified the introduced failure
+        - Incorrect result
+        - Not tested
+    validations:
+      required: true
+  - type: dropdown
+    id: inherited
+    attributes:
+      label: Inherited-failure test
+      options:
+        - Correctly classified the inherited failure
+        - Incorrect result
+        - Not tested
+    validations:
+      required: true
+  - type: textarea
+    id: second-run
+    attributes:
+      label: Second run without CatchDev's maintainer guiding you
+      description: Describe the independent follow-up run, or state that it has not happened yet.
+    validations:
+      required: true
+  - type: textarea
+    id: defects
+    attributes:
+      label: Bugs and related issue links
+      description: Link separate bug reports here. Write None if no defects were found.
+    validations:
+      required: true
+  - type: textarea
+    id: feedback
+    attributes:
+      label: Honest feedback
+      description: What worked, what did not, and what nearly made you stop?
+    validations:
+      required: true
+  - type: checkboxes
+    id: confirmation
+    attributes:
+      label: Trial confirmation
+      options:
+        - label: I tested CatchDev 0.3.1 on a real repository and redacted all sensitive information.
+          required: true
