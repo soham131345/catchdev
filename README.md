@@ -1,4 +1,4 @@
-# CatchDev
+# catchDev
 
 **AI proposes. Every check decides.**
 
@@ -7,7 +7,7 @@
 
 Run base and current, see exactly which checks your change broke, and give coding agents a bounded repair loop grounded in deterministic evidence.
 
-CatchDev runs the checks your repository already uses—tests, lint, security, API contracts, migrations, builds, and arbitrary commands—against isolated base and current snapshots. It separates introduced failures from inherited ones, preserves retries, records environment comparability, and refuses to call incomplete evidence a pass.
+CatchDev runs the checks your repository already uses-tests, lint, security, API contracts, migrations, builds, and arbitrary commands-against isolated base and current snapshots. It separates introduced failures from inherited ones, preserves retries, records environment comparability, and refuses to call incomplete evidence a pass.
 
 ```text
 NEW           unit:demo.introduced       base passed; current failed
@@ -20,7 +20,7 @@ RESULT: FAIL · exit 1
 
 ![CatchDev terminal demo: inherited and new failures, a new SARIF finding, and validated evidence](demo/demo.gif)
 
-**Product website:** [soham131345.github.io/catchdev](https://soham131345.github.io/catchdev/) once the included GitHub Pages workflow is enabled and deployed. The website source lives in [website/](website/).
+**Product website:** [soham131345.github.io/catchdev](https://soham131345.github.io/catchdev/). The website source lives in [website/](website/).
 
 ## v0.3 advisory repair loop
 
@@ -68,9 +68,9 @@ catch verify --base origin/main
 
 Outputs:
 
-- `catch-evidence.json` — versioned, digest-checked, unsigned execution evidence.
-- `catch-report.md` — portable PR/Markdown report.
-- `.catchdev/logs/<run-id>/` — raw stdout/stderr and copied structured reports, kept locally.
+- `catch-evidence.json` - versioned, digest-checked, unsigned execution evidence.
+- `catch-report.md` - portable PR/Markdown report.
+- `.catchdev/logs/<run-id>/` - raw stdout/stderr and copied structured reports, kept locally.
 
 CatchDev does not change your source working tree. Base runs in a temporary detached worktree; current uses a snapshot that includes tracked modifications and non-ignored untracked files.
 
@@ -213,8 +213,8 @@ python demo/differential_demo.py --output /tmp/catchdev-demo
 
 - [AI provider guide](docs/AI_PROVIDERS.md) · [AI security](docs/AI_SECURITY.md) · [Team, policy, and signatures](docs/TEAM_AND_POLICY.md)
 - [Migration guide](docs/MIGRATION_V0.3.md) · [Benchmark status](docs/BENCHMARKS.md) · [v0.3 acceptance](docs/V0.3_ACCEPTANCE.md)
-- **[Complete guide](docs/COMPLETE_GUIDE.md)** — architecture, every option, setup, deployment, troubleshooting, security, and development.
-- **[Launch and company playbook](docs/LAUNCH_AND_COMPANY_PLAYBOOK.md)** — beginner-friendly ordered release, user discovery, monetization, enterprise, and company-formation steps.
+- **[Complete guide](docs/COMPLETE_GUIDE.md)** - architecture, every option, setup, deployment, troubleshooting, security, and development.
+- **[Launch and company playbook](docs/LAUNCH_AND_COMPANY_PLAYBOOK.md)** - beginner-friendly ordered release, user discovery, monetization, enterprise, and company-formation steps.
 - [Configuration reference](docs/CONFIGURATION.md)
 - [Evidence and policy](docs/EVIDENCE_AND_POLICY.md)
 - [GitHub Action guide](docs/GITHUB_ACTION.md)
