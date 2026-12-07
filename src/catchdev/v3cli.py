@@ -24,7 +24,7 @@ def _ai_options(f):
     f=click.option("--allow-external",is_flag=True,help="Permit redacted prompts to leave this machine")(f); return f
 
 def register(main):
-    @main.command()
+    @main.command("replay-policy")
     @click.argument("evidence_file",type=click.Path(exists=True,dir_okay=False))
     @click.option("--offline",is_flag=True,default=True,help="Guaranteed: replay never runs evidence commands")
     @click.option("--policy",type=click.Path(exists=True,dir_okay=False),default=None)

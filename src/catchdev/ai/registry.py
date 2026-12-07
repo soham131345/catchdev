@@ -1,3 +1,4 @@
+from __future__ import annotations
 from .contracts import AIError,PROVIDER_ERROR
 from .providers.agent import AgentProvider,NoneProvider
 from .providers.gemini import GeminiProvider

@@ -9,6 +9,7 @@ from __future__ import annotations
 import re
 import subprocess
 import sys
+import sysconfig
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -240,7 +241,20 @@ _STDLIB: frozenset[str] | None = None
 def _stdlib_names() -> frozenset[str]:
     global _STDLIB
     if _STDLIB is None:
-        _STDLIB = frozenset(sys.stdlib_module_names)
+        names = getattr(sys, "stdlib_module_names", None)
+        if names is None:
+            # Python 3.9 predates sys.stdlib_module_names. Discover the
+            # installed standard library without adding a runtime dependency.
+            discovered = set(sys.builtin_module_names)
+            stdlib = Path(sysconfig.get_path("stdlib"))
+            if stdlib.is_dir():
+                for entry in stdlib.iterdir():
+                    if entry.suffix == ".py":
+                        discovered.add(entry.stem)
+                    elif entry.is_dir() and (entry / "__init__.py").is_file():
+                        discovered.add(entry.name)
+            names = discovered
+        _STDLIB = frozenset(names)
     return _STDLIB
 
 
