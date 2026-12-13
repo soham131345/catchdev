@@ -1,0 +1,13 @@
+﻿cff-version: 1.2.0
+message: "If you use CatchDev in research or teaching, please cite it as below."
+authors:
+  - family-names: Bhole
+    given-names: Soham
+    website: "https://sohambhole.xyz"
+title: "CatchDev - deterministic differential testing for AI-assisted code changes"
+version: 0.3.1
+doi: 10.5281/zenodo.24900374
+date-released: 2026-12-13
+license: MIT
+repository-code: "https://github.com/soham131345/catchdev"
+url: "https://soham131345.github.io/catchdev/"
