@@ -16,13 +16,13 @@ NEW           security:DEMO001:app.py    finding exists only at current
 RESULT: FAIL · exit 1
 ```
 
-**One diff. Every check. No false green.** CatchDev is deterministic: no model writes its observations or policy verdict. v0.3 adds optional agent, Gemini, Ollama, Anthropic, and OpenAI-compatible advisory workflows, scoped repair proposals, regression-test proof, SQLite history, policy bundles, exception audits, and Ed25519 evidence authentication.
+**One diff. Every check. No false green.** CatchDev is deterministic: no model writes its observations or policy verdict. v0.3.1 adds optional agent, Gemini, Ollama, Anthropic, and OpenAI-compatible advisory workflows, scoped repair proposals, regression-test proof, SQLite history, policy bundles, exception audits, and Ed25519 evidence authentication.
 
 ![CatchDev terminal demo: inherited and new failures, a new SARIF finding, and validated evidence](demo/demo.gif)
 
 **Product website:** [soham131345.github.io/catchdev](https://soham131345.github.io/catchdev/). The website source lives in [website/](website/).
 
-## v0.3 advisory repair loop
+## v0.3.1 advisory repair loop
 
 ```bash
 # Deterministic engine never needs AI.
@@ -46,7 +46,7 @@ catch evidence sign catch-evidence.json --key-file ~/safe/private.pem
 catch gate catch-evidence.json --signature catch-evidence.json.sig.json --public-key ~/safe/public.pem
 ```
 
-Read [AI providers](docs/AI_PROVIDERS.md), [AI security](docs/AI_SECURITY.md), [team and policy](docs/TEAM_AND_POLICY.md), and the [v0.3 acceptance status](docs/V0.3_ACCEPTANCE.md).
+Read [AI providers](docs/AI_PROVIDERS.md), [AI security](docs/AI_SECURITY.md), [team and policy](docs/TEAM_AND_POLICY.md), and the [v0.3.1 acceptance status](docs/V0.3_ACCEPTANCE.md).
 
 ## Install and run
 
@@ -171,7 +171,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
-      - uses: soham131345/catchdev@v0.3.0
+      - uses: soham131345/catchdev@v0.3.1
         with:
           base: origin/${{ github.base_ref }}
           redact-logs: "true"
@@ -185,7 +185,7 @@ The Action uploads artifacts, updates one sticky PR comment, publishes `catchdev
 # .pre-commit-config.yaml
 repos:
   - repo: https://github.com/soham131345/catchdev
-    rev: v0.3.0
+    rev: v0.3.1
     hooks:
       - id: catch
         stages: [pre-push]
